@@ -2774,7 +2774,7 @@ HONEST LIMITS
           if(!/^[\w-]{11}$/.test(id))throw Error('Invalid video ID');
           var models=geminiVideoModels(ai.models);if(models.includes(ai.audioModel))models=[ai.audioModel,...models.filter(m=>m!==ai.audioModel)];
           if(!models.length)throw Error('No compatible video model');
-          var prompt='For this authorized recording, transcribe audible spoken or sung words in their original language, never translate. Return ONLY a JSON array of objects with word (one lexical word), start and end (seconds from the start of the video). Preserve actual sequence and repetitions. Do not use remembered lyrics, captions, descriptions or guesses. Omit unclear sounds rather than inventing words. Use estimated timestamps, preserve silence, and never place many words at one timestamp. '+(lang?'Requested language hint: '+lang+'. ':'')+'If you cannot hear or process the audio, return [].';
+          var prompt='For this authorized recording, transcribe audible spoken or sung words in their original language, never translate. Return ONLY a JSON array of objects with word (one lexical word), start and end (seconds from the start of the video). Preserve actual sequence and repetitions, code switching, consonants and vowels as sung. Write Hindi in Devanagari and English in English; preserve other original languages. Do not use remembered lyrics, captions, descriptions or guesses. Omit unclear sounds rather than inventing words. Use estimated timestamps, preserve silence, and never place many words at one timestamp. '+(lang?'Requested language hint: '+lang+'. ':'')+'If you cannot hear or process the audio, return [].';
           var attempts=[],last,plans=models.slice(0,3).map(m=>[m,'interactions']),maxAttempts=4,legacyTried=false,overloadRetry=null,transientCount=0;
           // One bounded budget across both routes. On capacity errors, prefer a
           // different model rather than immediately calling the overloaded model again.
@@ -3705,9 +3705,9 @@ HONEST LIMITS
           }
           if(!candidates.length && picked) candidates=[picked];
           var promptBits=[];
-          if(state.title) promptBits.push(state.title+".");
+          // Avoid title-based lyric completion: the recording is the only transcription evidence.
           promptBits.push("Transcribe every word exactly as heard - names, fast lines and sung words included. Do not add words that are not sung or spoken. Never write sound descriptions like [music], [pause] or [संगीत] - words only, in the language they are sung or spoken in, never translated.");
-          promptBits.push("Write one line per few seconds, each line starting with its time as [MM:SS], for example [00:07] the words here.");
+          promptBits.push("Return ONLY a JSON array of objects with word (one lexical word in original script), start and end (seconds from recording start, decimals allowed). Preserve the actual sung pronunciation, repetitions, code switching and silence. Listen to consonants, vowels and syllables; never substitute remembered lyrics. For Hindi use Devanagari, for English use English. Do not translate. Omit unintelligible sounds. Each word needs its own estimated interval, not a shared phrase timestamp.");
           if(lang) promptBits.push("The language is "+lang+" and the words stay in it.");
           var prompt=promptBits.join(" ");
           var mime=guessAudioMime(file);
@@ -3742,7 +3742,7 @@ HONEST LIMITS
           }).then(function(d){
             var parts=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
             var replyText=parts.map(function(x){ return x.text||""; }).join("\n");
-            var entries=parseGeminiTranscript(replyText);
+            var entries=entriesFromWords(parseGeminiLinkWords(replyText,0));
             if(state.videoId!==requestVideo||state.entries!==requestEntries||transcriptEl.value!==requestText)return;
             if(!entries.length) throw new Error("empty");
             rememberAudio(file);state.entries=entries; state.enChecked=null; state.wordsChecked=false; hideCheckCount();
@@ -3892,7 +3892,7 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
                a translation; the words stay in the language they are
                sung or spoken in. */
             var promptBits=[];
-            if(state.title) promptBits.push(state.title+".");
+            // Avoid title-based lyric completion: the recording is the only transcription evidence.
             promptBits.push("Transcribe every word exactly as heard - names, fast lines and sung words included. Do not add words that are not sung or spoken. Never write sound descriptions like [music], [pause] or [संगीत] - words only, in the language they are sung or spoken in, never translated.");
             // Avoid title priming: the title may contain unsung words.
             if(vocabulary)form.append("prompt",vocabulary);
@@ -4827,8 +4827,12 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
         function capLike(orig, rom){
           return (orig!==orig.toLowerCase() && rom)? rom.charAt(0).toUpperCase()+rom.slice(1) : rom;
         }
+        // Common Hindi pronunciations with lexical schwa deletion. This changes
+        // spelling only, never the recognized word, timing, or lexical sequence.
+        var HINDI_PRONUNCIATION=Object.freeze({"खैरियत":"khairiyat","मोहब्बत":"mohabbat","मुहब्बत":"mohabbat","आसमान":"aasmaan","धड़कन":"dhadkan","धड़कन":"dhadkan","सपना":"sapna","सपने":"sapne","अपना":"apna","अपने":"apne","अपनी":"apni","कहना":"kehna","कहते":"kehte","रहना":"rehna","रहते":"rehte","करना":"karna","करते":"karte","चलना":"chalna","मिलना":"milna","बदलना":"badalna","समझना":"samajhna","तुम्हारा":"tumhaara","तुम्हारी":"tumhaari","तुम्हें":"tumhein","तुम्हे":"tumhe","मुझे":"mujhe","तुझे":"tujhe","हैं":"hain","हूँ":"hoon","हूं":"hoon","नहीं":"nahin","मैं":"main","में":"mein","क्यों":"kyun","यूँ":"yun","यूं":"yun","कहाँ":"kahaan","यहाँ":"yahaan","वहाँ":"wahaan","जहाँ":"jahaan","आँखें":"aankhein","आंखें":"aankhein","ज़िंदगी":"zindagi","जिंदगी":"zindagi","ज़िन्दगी":"zindagi","जिन्दगी":"zindagi","इश्क़":"ishq","इश्क":"ishq","तय":"tay","वक़्त":"waqt","वक्त":"waqt","ख़्वाब":"khwaab","ख्वाब":"khwaab","दोस्त":"dost","रास्ता":"raasta","रास्ते":"raaste","दुनिया":"duniya","चाहत":"chaahat","चाहना":"chaahna","कभी":"kabhi","सभी":"sabhi","अक्सर":"aksar","मगर":"magar","अगर":"agar","लेकिन":"lekin","ख़ुशी":"khushi","खुशी":"khushi"});
         function romanize(text){
-          if(/[\u0900-\u097f]/.test(text)) return String(text).split(/([\u0900-\u097f]+)/).map(function(part){if(!/^[\u0900-\u097f]+$/.test(part))return romanizeRaw(part);var r=romanizeRaw(part);return /[\u0915-\u0939\u0958-\u095f]\u093c?$/.test(part)&&part.replace(/[^\u0915-\u0939\u0958-\u095f]/g,"").length>1?r.replace(/a$/,""):r;}).join("");
+          text=String(text||'').normalize('NFC');
+          if(/[\u0900-\u097f]/.test(text)) return String(text).split(/([\u0900-\u097f]+)/).map(function(part){if(!/^[\u0900-\u097f]+$/.test(part))return romanizeRaw(part);var lexical=HINDI_PRONUNCIATION[part];if(lexical)return lexical;var r=romanizeRaw(part);return /[\u0915-\u0939\u0958-\u095f]\u093c?$/.test(part)&&part.replace(/[^\u0915-\u0939\u0958-\u095f]/g,"").length>1?r.replace(/a$/,""):r;}).join("");
           return romanizeRaw(text);
         }
         function romanizeRaw(text){
@@ -4897,13 +4901,24 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
            two seconds. */
         function srtTime(sec){var ms=Math.max(0,Math.round(sec*1000));return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(function(n){return String(n).padStart(2,'0');}).join(':')+','+String(ms%1000).padStart(3,'0');}
         function buildSrtFile(useEnglishLetters){
-          var buckets=secondBuckets();
-          return buckets.map(function(b, i){
-            var words=b.words.join(" ");
-            if(useEnglishLetters) words=englishWordsForBucket(b);
-            var start=b.sec,end=b.end;if(!Number.isFinite(end)||end<=start)end=start+.001;
-            return (i+1)+"\n"+srtTime(start)+" --> "+srtTime(end)+"\n"+words;
-          }).join("\n\n")+"\n";
+          // Export readable phrase cues, not a mixture of overlapping phrase
+          // and word cues. Keep the original word timeline for karaoke.
+          var cues=[];
+          secondBuckets().forEach(function(b){
+            if(!Number.isFinite(b.sec)||!Number.isFinite(b.end)||b.end<=b.sec)return;
+            var start=Math.round(b.sec*1000),end=Math.round(b.end*1000);
+            if(end<=start)end=start+1;
+            var original=b.words.join(' '),english=englishWordsForBucket(b),last=cues.at(-1);
+            var overlaps=last&&start<last.end;
+            var joins=last&&!last.unresolved&&!b.unresolved&&start-last.end<=450&&end-last.start<=4200&&last.count+b.words.length<=9&&!/[.!?।]$/.test(last.original);
+            if(overlaps||joins){
+              last.start=Math.min(last.start,start);last.end=Math.max(last.end,end);
+              last.original+=' '+original;last.english+=' '+english;last.count+=b.words.length;last.unresolved=last.unresolved||b.unresolved;
+              // Reconcile any earlier intersecting cue if the source moved backwards.
+              while(cues.length>1&&last.start<cues[cues.length-2].end){var prev=cues[cues.length-2];prev.start=Math.min(prev.start,last.start);prev.end=Math.max(prev.end,last.end);prev.original+=' '+last.original;prev.english+=' '+last.english;prev.count+=last.count;prev.unresolved=true;cues.pop();last=prev;}
+            }else cues.push({start:start,end:end,original:original,english:english,count:b.words.length,unresolved:b.unresolved});
+          });
+          return cues.map(function(c,i){return (i+1)+'\n'+srtTime(c.start/1000)+' --> '+srtTime(c.end/1000)+'\n'+(useEnglishLetters?c.english:c.original);}).join('\n\n')+'\n';
         }
         $("dl-srt").addEventListener("click", function(){
           if(!needText()) return;
