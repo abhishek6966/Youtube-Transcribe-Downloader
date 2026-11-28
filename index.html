@@ -5019,6 +5019,24 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
         function clearLineCapture(){if(lineCaptureTarget)lineCaptureTarget.classList.remove('capture-selected');lineCaptureTarget=null;$('line-video-clock').classList.remove('capture-ready');$('line-capture-hint').textContent='Select a lyric Start or End, then click the clock.';}
         function selectLineCapture(x){if(lineCaptureTarget&&lineCaptureTarget!==x)lineCaptureTarget.classList.remove('capture-selected');lineCaptureTarget=x;x.classList.add('capture-selected');$('line-video-clock').classList.add('capture-ready');$('line-capture-hint').textContent=x.getAttribute('aria-label')+' selected · click the clock to set';}
         $('line-video-clock').addEventListener('click',()=>{var x=lineCaptureTarget;if(!x||!x.isConnected||!$('line-rows').contains(x)||x.disabled){clearLineCapture();lineStatus('Select a lyric Start or End field first.');return;}var t=lineClock();if(!Number.isFinite(t)||t<0){lineStatus('Start the video or audio before capturing time.');return;}x.value=fmtWordTime(t);x.dispatchEvent(new Event('input',{bubbles:true}));lineStatus(x.getAttribute('aria-label')+' captured. Save the line to apply its timing.');$('line-capture-hint').textContent=x.getAttribute('aria-label')+' set to '+x.value+' · save the line';});
+        // Merge a complete bilingual cue into its predecessor without retiming other cues.
+        function mergePreviousCue(cues,i){
+          if(!Number.isInteger(i)||i<1||i>=cues.length)return false;
+          var prev=cues[i-1],current=cues[i];
+          if(!Number.isFinite(prev.start)||!Number.isFinite(current.end)||current.end<=prev.start||current.start<prev.end||i+1<cues.length&&current.end>cues[i+1].start)return false;
+          var join=(a,b)=>[a.trim(),b.trim()].filter(Boolean).join(' ');
+          prev.original=join(prev.original,current.original);prev.english=join(prev.english,current.english);prev.end=current.end;
+          cues.splice(i,1);return true;
+        }
+        function mergeLineWithPrevious(i,cues,generation){
+          if(getLineCues()!==cues||generation!==lineGeneration){lineStatus('Transcript changed; try again.');return;}
+          if(lineDrafts.size){lineStatus('Save or cancel pending line edits before merging.');return;}
+          if(!mergePreviousCue(cues,i)){lineStatus('Cannot merge these lines. Check their timing.');return;}
+          lineSaved=true;lineGeneration++;refreshLineEditor(true);
+          var box=$('line-rows'),row=box.children[i-1];
+          if(row){var r=row.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)box.scrollTop+=r.top-b.top;}
+          lineStatus('Merged line '+(i+1)+' into line '+i+' · saved for playback and downloads.');
+        }
         function refreshLineEditor(force){var cues=getLineCues(),root=$('line-editor'),box=$('line-rows');root.hidden=!cues.length;$('tx-view').style.display=cues.length?'none':'';root.dataset.view=txViewEl.dataset.view; if(!force&&box.dataset.generation===String(lineGeneration))return;
           var top=box.scrollTop;clearLineCapture();box.replaceChildren();box.dataset.generation=String(lineGeneration);lineActive=-1;
           cues.forEach((cue,i)=>{
@@ -5028,6 +5046,7 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
             button('▶ '+(i+1),()=>lineSeek(cue.start/1000));
             function timeField(label,value){var l=document.createElement('label');l.textContent=label+' ';var x=document.createElement('input');x.value=fmtWordTime(value/1000);x.setAttribute('aria-label',label+' line '+(i+1));x.inputMode='decimal';x.addEventListener('focus',()=>selectLineCapture(x));x.addEventListener('click',()=>selectLineCapture(x));l.append(x);times.append(l);return x;}
             var a=timeField('Start',cue.start),b=timeField('End',cue.end);
+            if(i>0){var mergeGeneration=lineGeneration;var merge=button('Merge ↑',()=>mergeLineWithPrevious(i,cues,mergeGeneration));merge.title='Append this line to the previous line and extend its end time';merge.setAttribute('aria-label','Merge line '+(i+1)+' into previous line');}
             var save=button('Save',apply),cancel=button('Cancel',()=>{a.value=fmtWordTime(cue.start/1000);b.value=fmtWordTime(cue.end/1000);orig.value=cue.original;en.value=cue.english;dirty();if(lineCaptureTarget===a||lineCaptureTarget===b)clearLineCapture();});save.hidden=cancel.hidden=true;
             var texts=document.createElement('div');texts.className='line-texts';
             function lyricField(cls,label,value){var l=document.createElement('label');l.className=cls;l.textContent=label;var x=document.createElement('textarea');x.rows=2;x.spellcheck=false;x.value=value;x.setAttribute('aria-label',label+' line '+(i+1));l.append(x);texts.append(l);return x;}
