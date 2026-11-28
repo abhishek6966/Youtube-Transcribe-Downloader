@@ -671,6 +671,7 @@
       #screen-3 .karaoke-word{justify-self:start;max-width:100%;overflow-wrap:anywhere;font-weight:600}
       #screen-3 .karaoke-word.active{font-weight:600;transition:none;color:white}
       #screen-3 .karaoke-word.unresolved.active{color:white;text-decoration-color:white}
+      #screen-3 .karaoke-word.active,#screen-3 .karaoke-word.unresolved.active{--word-fill:0%;background:linear-gradient(90deg,#e9ae28 0 var(--word-fill),#fff var(--word-fill) 100%);background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent;}
       #screen-3 .karaoke-line.cue-current{background:var(--surface-2);border-radius:5px}
       #screen-3 .listen-panel{margin-top:7px;padding:7px 9px;gap:8px;flex-wrap:wrap}
       #screen-3 .listen-panel .lp-text{flex:1 1 145px}
@@ -991,7 +992,7 @@
               </div>
               <div class="export-row">
                 <button class="btn btn-red" id="dl-both" type="button">Save both files</button>
-                <button class="btn btn-dark" id="dl-srt" type="button">Save as .srt</button>
+                <button class="btn btn-dark" id="dl-srt" type="button">Save as .srt</button><button class="btn btn-dark" id="dl-lrc" type="button">Save word-timed .lrc</button>
                 <button class="btn btn-dark" id="polish-btn" type="button" style="display:none" title="Check the words with your connected key">Check the words</button>
                 <button class="btn btn-ghost" id="copy-btn" type="button">Copy</button>
                 <button class="btn btn-ghost" id="clear-btn" type="button">Clear</button>
@@ -2711,6 +2712,7 @@ HONEST LIMITS
               });karaoke.index=active;karaoke.lastScroll=scroll;karaoke.cue=cueIndex;
                 now.textContent=active>=0?(hit.b.fallback?'Approximate spotlight · ~'+fmtWordTime(hit.b.sec): (hit.b.estimated?'Estimated timing · ':'Word timing · ')+bucketStamp(hit.b)):cue?'Caption range only · '+bucketStamp(cue.b)+' · too short or conflicting for a usable estimate':'Between timed words';
               }
+              if(active>=0){var fraction=Math.max(0,Math.min(1,(t-hit.b.sec)/Math.max(.001,hit.b.end-hit.b.sec)));columns.forEach(c=>c.nodes[active].style.setProperty('--word-fill',(100*fraction).toFixed(2)+'%'));}
               // Drive both columns from the same row and clock. One bounded scroll update per frame;
               // avoid competing smooth-scroll animations, especially on short words and seeks.
               if(scroll>=0){var visible=columns.filter(c=>c.box.clientHeight>0);if(visible.length){var first=visible[0],row=first.rows[scroll],relative=row.getBoundingClientRect().top-first.box.getBoundingClientRect().top;var target=Math.max(0,Math.min(first.box.scrollHeight-first.box.clientHeight,first.box.scrollTop+relative-first.box.clientHeight*.38));var y=seek||resize?target:first.box.scrollTop+(target-first.box.scrollTop)*.24;visible.forEach(c=>{c.box.scrollTop=Math.max(0,Math.min(c.box.scrollHeight-c.box.clientHeight,y));});}}
@@ -2774,7 +2776,7 @@ HONEST LIMITS
           if(!/^[\w-]{11}$/.test(id))throw Error('Invalid video ID');
           var models=geminiVideoModels(ai.models);if(models.includes(ai.audioModel))models=[ai.audioModel,...models.filter(m=>m!==ai.audioModel)];
           if(!models.length)throw Error('No compatible video model');
-          var prompt='For this authorized recording, transcribe audible spoken or sung words in their original language, never translate. Return ONLY a JSON array of objects with word (one lexical word), start and end (seconds from the start of the video). Preserve actual sequence and repetitions, code switching, consonants and vowels as sung. Write Hindi in Devanagari and English in English; preserve other original languages. Do not use remembered lyrics, captions, descriptions or guesses. Omit unclear sounds rather than inventing words. Use estimated timestamps, preserve silence, and never place many words at one timestamp. '+(lang?'Requested language hint: '+lang+'. ':'')+'If you cannot hear or process the audio, return [].';
+          var prompt='For this authorized recording, transcribe audible spoken or sung words in their original language, never translate. Return ONLY a JSON array of objects with word (one lexical word), start and end (seconds from the start of the video). Preserve actual sequence and repetitions, code switching, consonants and vowels as sung. Write Hindi in Devanagari and English in English; preserve other original languages. Do not use remembered lyrics, captions, descriptions or guesses. Omit unclear sounds rather than inventing words. Use estimated timestamps, preserve silence, and never place many words at one timestamp. Listen to each consonant onset and vowel ending, distinguish dental and voiced consonants (त/द, ट/ड) and diphthongs (ऐ/ए); preserve held vowels until their audible release. Give each word its own start and end, including long final syllables and short intervening words; do not interpolate evenly. '+(lang?'Requested language hint: '+lang+'. ':'')+'If you cannot hear or process the audio, return [].';
           var attempts=[],last,plans=models.slice(0,3).map(m=>[m,'interactions']),maxAttempts=4,legacyTried=false,overloadRetry=null,transientCount=0;
           // One bounded budget across both routes. On capacity errors, prefer a
           // different model rather than immediately calling the overloaded model again.
@@ -3707,7 +3709,7 @@ HONEST LIMITS
           var promptBits=[];
           // Avoid title-based lyric completion: the recording is the only transcription evidence.
           promptBits.push("Transcribe every word exactly as heard - names, fast lines and sung words included. Do not add words that are not sung or spoken. Never write sound descriptions like [music], [pause] or [संगीत] - words only, in the language they are sung or spoken in, never translated.");
-          promptBits.push("Return ONLY a JSON array of objects with word (one lexical word in original script), start and end (seconds from recording start, decimals allowed). Preserve the actual sung pronunciation, repetitions, code switching and silence. Listen to consonants, vowels and syllables; never substitute remembered lyrics. For Hindi use Devanagari, for English use English. Do not translate. Omit unintelligible sounds. Each word needs its own estimated interval, not a shared phrase timestamp.");
+          promptBits.push("Return ONLY a JSON array of objects with word (one lexical word in original script), start and end (seconds from recording start, decimals allowed). Preserve the actual sung pronunciation, repetitions, code switching and silence. Listen to consonants, vowels and syllables; never substitute remembered lyrics. For Hindi use Devanagari, for English use English. Do not translate. Omit unintelligible sounds. Each word needs its own estimated interval, not a shared phrase timestamp. Inspect the consonant onset, syllable transitions and last audible vowel; distinguish त/द and ऐ/ए. A sustained note must retain its full duration. Do not evenly space words or borrow silence.");
           if(lang) promptBits.push("The language is "+lang+" and the words stay in it.");
           var prompt=promptBits.join(" ");
           var mime=guessAudioMime(file);
@@ -4894,32 +4896,64 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
           setTimeout(function(){ download(safeName()+" - english letters.txt", buildTimedFile(true)); }, 450);
           setStatus(status2El,"ok","Saved both files - one in the video&rsquo;s own writing, and one in English letters.");
         });
-        /* The same two files as subtitles (.srt): built from the very
-           same second buckets as the .txt files, so the words and the
-           times can never disagree. Each line starts at its own second
-           and ends where the next line starts; the last line runs for
-           two seconds. */
+        /* Export short, bilingual karaoke cues without modifying the playback timeline.
+           Shared caption intervals cannot establish exact word boundaries. Split long
+           shared phrases proportionally within their original interval, never across gaps. */
         function srtTime(sec){var ms=Math.max(0,Math.round(sec*1000));return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(function(n){return String(n).padStart(2,'0');}).join(':')+','+String(ms%1000).padStart(3,'0');}
-        function buildSrtFile(useEnglishLetters){
-          // Export readable phrase cues, not a mixture of overlapping phrase
-          // and word cues. Keep the original word timeline for karaoke.
+        function buildSrtCues(){
           var cues=[];
           secondBuckets().forEach(function(b){
             if(!Number.isFinite(b.sec)||!Number.isFinite(b.end)||b.end<=b.sec)return;
-            var start=Math.round(b.sec*1000),end=Math.round(b.end*1000);
-            if(end<=start)end=start+1;
-            var original=b.words.join(' '),english=englishWordsForBucket(b),last=cues.at(-1);
+            var start=Math.round(b.sec*1000),end=Math.max(start+1,Math.round(b.end*1000));
+            var words=b.words.slice(),english=englishWordsForBucket(b).trim().split(/\s+/),last=cues.at(-1);
+            // Keep reviewed spellings when they retain a one-to-one word mapping.
+            // Otherwise keep the reviewed phrase intact rather than lose or duplicate words.
+            var parts=english.length===words.length?words.map(function(w,i){return {original:w,english:english[i],start:start,end:end,shared:b.unresolved||words.length>1};}):[{original:words.join(' '),english:english.join(' '),start:start,end:end,shared:true}];
             var overlaps=last&&start<last.end;
-            var joins=last&&!last.unresolved&&!b.unresolved&&start-last.end<=450&&end-last.start<=4200&&last.count+b.words.length<=9&&!/[.!?।]$/.test(last.original);
+            var joins=last&&start-last.end<=450&&end-last.start<=5500&&last.parts.length+parts.length<=8&&!/[.!?।]$/.test(last.parts.at(-1).original);
             if(overlaps||joins){
-              last.start=Math.min(last.start,start);last.end=Math.max(last.end,end);
-              last.original+=' '+original;last.english+=' '+english;last.count+=b.words.length;last.unresolved=last.unresolved||b.unresolved;
-              // Reconcile any earlier intersecting cue if the source moved backwards.
-              while(cues.length>1&&last.start<cues[cues.length-2].end){var prev=cues[cues.length-2];prev.start=Math.min(prev.start,last.start);prev.end=Math.max(prev.end,last.end);prev.original+=' '+last.original;prev.english+=' '+last.english;prev.count+=last.count;prev.unresolved=true;cues.pop();last=prev;}
-            }else cues.push({start:start,end:end,original:original,english:english,count:b.words.length,unresolved:b.unresolved});
+              last.start=Math.min(last.start,start);last.end=Math.max(last.end,end);last.parts.push(...parts);last.shared=last.shared||overlaps||b.unresolved;
+              while(cues.length>1&&last.start<cues[cues.length-2].end){var prev=cues[cues.length-2];prev.start=Math.min(prev.start,last.start);prev.end=Math.max(prev.end,last.end);prev.parts.push(...last.parts);prev.shared=true;cues.pop();last=prev;}
+            }else cues.push({start:start,end:end,parts:parts,shared:!!b.unresolved||parts.some(p=>p.shared)});
           });
-          return cues.map(function(c,i){return (i+1)+'\n'+srtTime(c.start/1000)+' --> '+srtTime(c.end/1000)+'\n'+(useEnglishLetters?c.english:c.original);}).join('\n\n')+'\n';
+          var result=[];
+          cues.forEach(function(c){
+            var n=c.parts.length,span=c.end-c.start;
+            // Aim for 4–7 words per cue; balance the tail rather than leave a lone word.
+            // Keep very short source intervals intact to avoid unreadable flashes.
+            var groups=Math.max(1,Math.min(Math.ceil(n/7),Math.floor(span/600)||1));
+            var offset=0,start=c.start;
+            for(var g=0;g<groups;g++){
+              var remaining=groups-g,size=Math.ceil((n-offset)/remaining),stop=offset+size;
+              var end=g===groups-1?c.end:(!c.shared?c.parts[stop].start:Math.round(c.start+span*stop/n));
+              // Fall back to proportional phrase timing when source boundaries collide.
+              if(end<=start||end>=c.end&&g<groups-1)end=Math.round(c.start+span*stop/n);
+              end=Math.min(c.end-(groups-g-1),Math.max(start+1,end));
+              var parts=c.parts.slice(offset,stop);
+              result.push({start:start,end:end,original:parts.map(p=>p.original).join(' '),english:parts.map(p=>p.english).join(' ')});
+              offset=stop;start=end;
+            }
+          });
+          return result;
         }
+        function buildSrtFile(useEnglishLetters){
+          return buildSrtCues().map(function(c,i){return (i+1)+'\r\n'+srtTime(c.start/1000)+' --> '+srtTime(c.end/1000)+'\r\n'+(useEnglishLetters?c.english:c.original);}).join('\r\n\r\n')+'\r\n';
+        }
+        // Hamroo interchange: enhanced LRC with explicit word-end tags and cue quality.
+        // Empty intervals between end and next start encode silence, not a held word.
+        function buildWordLrc(useEnglishLetters){
+          var buckets=wordDisplayBuckets().filter(b=>Number.isFinite(b.sec));
+          var schedule=spotlightSchedule(buckets),groups=[],group=[];
+          if(schedule.some(x=>!x))throw Error('Some caption words have no usable individual interval. Improve with matching audio first.');
+          var safe=t=>String(t).replace(/[<>\[\]\r\n]/g,' ').replace(/\s+/g,' ').trim();
+          function tag(t){var n=Math.max(0,Math.round(t*1000));return String(Math.floor(n/60000)).padStart(2,'0')+':'+String(Math.floor(n/1000)%60).padStart(2,'0')+'.'+String(n%1000).padStart(3,'0');}
+          schedule.forEach(function(x,i){var b=x.b,original=buckets[i],prev=group.at(-1),next=schedule[i+1]?.b.sec;var end=Number.isFinite(next)?Math.min(b.end,next):b.end;if(end<=b.sec)throw Error('Conflicting word times. Improve with matching audio first.');
+            if(prev&&(group.length>=5||b.sec-prev.end>.8||end-group[0].start>6)){groups.push(group);group=[];}
+            group.push({start:b.sec,end:end,text:safe(useEnglishLetters?englishWordsForBucket(original):original.words.join(' ')),estimated:b.estimated||b.fallback||original.unresolved||end!==b.end});
+          });if(group.length)groups.push(group);
+          return groups.map(g=>'['+tag(g[0].start)+'][cue-end:'+g.at(-1).end.toFixed(3)+(g.some(w=>w.estimated)?';estimated':'')+']'+g.map(w=>'<'+tag(w.start)+'>'+w.text+'<'+tag(w.end)+'>').join(' ')).join('\n')+'\n';
+        }
+        $("dl-lrc").addEventListener('click',function(){if(!needText())return;try{if(!currentTimeline().length)throw Error('Timed transcript required.');var a=buildWordLrc(false),b=buildWordLrc(true);download(safeName()+' - Original.lrc',a);setTimeout(()=>download(safeName()+' - English letters.lrc',b),450);setStatus(status2El,'ok','Saved word-duration LRC files. Estimated timings remain estimates; use matching audio for improved alignment.');}catch(e){setStatus(status2El,'warn',e.message);}});
         $("dl-srt").addEventListener("click", function(){
           if(!needText()) return;
           if(!currentTimeline().length){setStatus(status2El,"warn","Subtitle export requires timed words. Transcribe audio or import a timed subtitle file first.");return;}
