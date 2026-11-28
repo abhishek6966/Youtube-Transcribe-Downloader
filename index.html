@@ -733,7 +733,27 @@
       @media(max-height:710px){#screen-3 .panel{padding:9px}#screen-3 .thumb-wrap.playing{width:min(100%,calc(20dvh * 16 / 9),300px)}#screen-3 .status{max-height:88px}}
       @media(max-width:760px){.app:has(#screen-3.active){padding-inline:max(7px,env(safe-area-inset-left,0px))}#screen-3 .studio{max-height:none;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,43fr) minmax(0,57fr);gap:7px}#screen-3 .panel{padding:8px}#screen-3 .panel h2{font-size:17px}#screen-3 .thumb-wrap{width:112px}#screen-3 .thumb-wrap.playing{width:min(100%,calc(18dvh * 16 / 9))}#screen-3 .export-row .btn{font-size:11px;padding:5px 7px}#screen-3 .status{max-height:90px}}
 
-    </style>
+    
+      #screen-3 .panel[aria-label="Transcript"]{min-height:0;overflow:auto}
+      #screen-3 .line-editor:not([hidden]){display:flex;flex-direction:column;flex:1 1 240px;min-height:150px;gap:5px;overflow:hidden}
+      #screen-3 .line-editor-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--ink-3);flex-wrap:wrap}
+      #screen-3 .line-editor-bar label{white-space:nowrap;display:flex;align-items:center;gap:4px}
+      #screen-3 .line-rows{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-height:100px;flex:1 1 0;border:1px solid #d9d9d9;border-radius:9px;scrollbar-gutter:stable}
+      #screen-3 .lyric-row{padding:8px;border-bottom:1px solid #ddd;display:grid;gap:5px;cursor:pointer}
+      #screen-3 .lyric-row.active{background:#fff4d5;box-shadow:inset 3px 0 #d49a00}
+      #screen-3 .lyric-row.active textarea{color:#875300;font-weight:700;background:transparent}
+      #screen-3 .line-times{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:#666}
+      #screen-3 .line-times input{width:88px;min-height:28px;border:1px solid #d5d5d5;border-radius:5px;padding:4px;font:inherit;font-variant-numeric:tabular-nums}
+      #screen-3 .line-times button{min-height:28px;padding:4px 8px;font-size:11px}
+      #screen-3 .line-texts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+      #screen-3 .line-texts textarea{width:100%;min-width:0;min-height:40px;height:auto;resize:vertical;border:1px solid #ddd;border-radius:6px;padding:6px;font:inherit;font-size:14px;line-height:1.4;color:inherit;background:var(--surface);box-sizing:border-box}
+      #screen-3 .line-texts label{font-size:10px;color:#666;display:block}
+      #screen-3 .line-editor[data-view="original"] .line-en,#screen-3 .line-editor[data-view="english"] .line-orig{display:none}
+      #screen-3 .line-editor[data-view="original"] .line-texts,#screen-3 .line-editor[data-view="english"] .line-texts{grid-template-columns:minmax(0,1fr)}
+      #screen-3 .line-video-clock{font-variant-numeric:tabular-nums;text-align:center;background:#171717;color:#fff;border-radius:6px;font-size:12px;padding:5px;margin-top:5px}
+      #screen-3 #line-status{margin:0;min-height:0;font-size:11px}
+      @media(max-width:760px){#screen-3 .line-texts textarea{font-size:13px}#screen-3 .line-editor:not([hidden]){min-height:160px}#screen-3 .line-times input{width:78px}}
+</style>
   </head>
 
   <body>
@@ -886,7 +906,7 @@
                   <a class="watch" id="watch-link" href="https://www.youtube.com" target="_blank" rel="noopener" style="display:none">Watch on YouTube</a>
                 </div>
               </div>
-              <div class="sel-row">
+              <div id="line-video-clock" class="line-video-clock" aria-label="Playback time">00:00.000 / —</div><div class="sel-row">
                 <div style="position:relative">
                   <label class="field" for="lang-dd-btn">Language of the video</label>
                   <div class="lang-dd" id="lang-dd">
@@ -962,8 +982,8 @@
               <h2>Your transcript</h2>
               <div class="karaoke-tools"><button class="btn btn-dark" id="karaoke-btn" type="button">▶ Play &amp; sing along</button><button class="btn btn-ghost" id="reference-btn" type="button">Align reference</button><span id="timing-quality" class="hint" role="status"></span><button class="btn btn-ghost" id="improve-timing-btn" type="button" hidden>Improve with audio</button><button class="btn btn-ghost" id="audit-btn" type="button" hidden>Audit</button></div>
               <div id="reference-panel" hidden><p class="hint">Paste the complete original-language lyrics or transcript from an authorized source, in performance order, including real repeats. Alignment uses existing timing anchors; inserted words are estimated.</p><textarea id="reference-text" rows="3" placeholder="Paste reference text here"></textarea><button type="button" class="btn btn-dark" id="reference-apply">Align to timeline</button></div>
-              <div class="karaoke-tools" style="margin-bottom:4px"><button type="button" class="btn btn-ghost" id="apply-roman-edits">Apply word edits</button><button type="button" class="btn btn-ghost" id="timing-adjust">Adjust timing</button><span class="hint" id="edit-state" role="status"></span></div>
-              <div id="timing-edit-panel" hidden style="margin-bottom:6px"><label class="hint">First audible word (seconds) <input id="first-vocal-time" type="number" min="0" step="0.01" style="width:90px"></label> <button type="button" class="btn btn-ghost" id="use-current-clock">Use playback time</button> <button type="button" class="btn btn-dark" id="apply-timing">Align start</button><p class="hint">Shifts all lyric times equally. For a single word, edit its start/end below.</p><label class="hint">Word row <input type="number" min="1" step="1" id="word-row" style="width:65px"></label> <label class="hint">Start <input id="word-start" type="number" min="0" step="0.001" style="width:85px"></label> <label class="hint">End <input id="word-end" type="number" min="0" step="0.001" style="width:85px"></label> <button type="button" class="btn btn-dark" id="apply-word-time">Save timing</button></div><p id="timing-now" hidden aria-live="off"></p>
+              <div hidden style="display:none"><button type="button" class="btn btn-ghost" id="apply-roman-edits">Apply word edits</button><button type="button" class="btn btn-ghost" id="timing-adjust">Adjust timing</button><span class="hint" id="edit-state" role="status"></span></div>
+              <div id="timing-edit-panel" hidden style="display:none"><label class="hint">First audible word (seconds) <input id="first-vocal-time" type="number" min="0" step="0.01" style="width:90px"></label> <button type="button" class="btn btn-ghost" id="use-current-clock">Use playback time</button> <button type="button" class="btn btn-dark" id="apply-timing">Align start</button><p class="hint">Shifts all lyric times equally. For a single word, edit its start/end below.</p><label class="hint">Word row <input type="number" min="1" step="1" id="word-row" style="width:65px"></label> <label class="hint">Start <input id="word-start" type="number" min="0" step="0.001" style="width:85px"></label> <label class="hint">End <input id="word-end" type="number" min="0" step="0.001" style="width:85px"></label> <button type="button" class="btn btn-dark" id="apply-word-time">Save timing</button></div><p id="timing-now" hidden aria-live="off"></p>
               <div class="tx-tabs" role="tablist" aria-label="Transcript view">
                 <button type="button" class="tx-tab" id="tab-side" role="tab" data-view="side" aria-selected="true">Side by side</button>
                 <button type="button" class="tx-tab" id="tab-original" role="tab" data-view="original" aria-selected="false">Original</button>
@@ -979,7 +999,7 @@
                   <textarea id="transcript-en" wrap="off" placeholder="Edit a word here, keeping its timestamp and row. Apply edits to update both scripts." spellcheck="false" style="background:var(--surface-2)"></textarea>
                 </div>
               </div>
-              <p class="hint" style="margin-top:8px">Already have the words in a file?
+              <div id="line-editor" class="line-editor" hidden><div class="line-editor-bar"><span>▶ jumps to the line. Edit text and start/end directly.</span><label><input type="checkbox" id="line-follow" checked> Follow playback</label></div><div id="line-rows" class="line-rows" tabindex="0" aria-label="Scrollable lyric lines"></div><p id="line-status" class="hint" role="status"></p></div><p class="hint" style="margin-top:8px">Already have the words in a file?
                 <button type="button" class="linklike" id="file-btn">Add them from a file</button>
                 <input type="file" id="file-input" class="sr-only" accept=".srt,.vtt,.txt,text/plain" />
               </p>
@@ -992,15 +1012,15 @@
                 <input type="file" id="audio-input" class="sr-only" accept="audio/*,video/*,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov" />
               </div>
               <div class="export-row">
-                <button class="btn btn-red" id="dl-both" type="button">Save both files</button>
-                <button class="btn btn-dark" id="dl-srt" type="button">Save as .srt</button><button class="btn btn-dark" id="dl-lrc" type="button">Save word-timed .lrc</button>
+                <button class="btn btn-red" id="dl-both" type="button">Save TXT</button>
+                <button class="btn btn-dark" id="dl-srt" type="button">Save SRT</button><button class="btn btn-dark" id="dl-lrc" type="button">Save LRC</button>
                 <button class="btn btn-dark" id="polish-btn" type="button" style="display:none" title="Check the words with your connected key">Check the words</button>
                 <button class="btn btn-ghost" id="copy-btn" type="button">Copy</button>
                 <button class="btn btn-ghost" id="clear-btn" type="button">Clear</button>
               </div>
               <p class="hint" id="check-count" role="status" aria-live="polite" style="display:none;margin-top:8px"></p>
               <div class="status" id="status2" role="status" aria-live="polite"></div>
-              <p class="hint save-hint" style="margin-top:8px">Saving gives you <b>two files</b>, word by word: one in the video&rsquo;s own writing, and the same words in English letters, spelled the way they sound. <b>Save as .srt</b> gives you the same two files as subtitles (.srt) that video players can show.</p>
+              <p class="hint save-hint" style="margin-top:8px">Saving gives you <b>two files</b>, line by line: one in the video&rsquo;s own writing, and the same words in English letters, spelled the way they sound. <b>Save as .srt</b> gives you the same two files as subtitles (.srt) that video players can show.</p>
             </div>
 
           </div>
@@ -2675,54 +2695,15 @@ HONEST LIMITS
           return schedule;
         }
         function startKaraoke(preservePlayback){
-          preservePlayback=preservePlayback===true;
-          if(karaoke){stopKaraoke();return;}
-          var words=currentTimeline(),buckets=wordDisplayBuckets().filter(b=>b.sec!=null);if(romanDirty){setStatus(status2El,'warn','Apply word edits before playback.');return;}if(!words.length||(!state.videoId&&!lastAudioFile)){setStatus(status2El,'warn','Load matching audio or video and a timed transcript first.');return;}
-          var id=state.videoId,epoch=++karaokeEpoch;$('karaoke-btn').disabled=true;
-          (lastAudioFile&&lastAudioVideo===id?playLocalAudio(preservePlayback):playVideo()).then(function(p){
-            if(state.videoId!==id||epoch!==karaokeEpoch)return;
-            var schedule=spotlightSchedule(buckets);
-            var columns=['transcript','transcript-en'].map(function(id,col){
-              var t=$(id),box=document.createElement('div');box.className='karaoke-scroll';box.id=id+'-karaoke';t.style.display='none';t.after(box);
-              var nodes=buckets.map(function(b,i){var line=document.createElement('div');line.className='karaoke-line';line.dataset.wordIndex=i;var stamp=document.createElement('small');stamp.textContent=schedule[i]&&schedule[i].b.fallback?'~'+fmtWordTime(schedule[i].b.sec):bucketStamp(b);if(schedule[i]&&schedule[i].b.fallback)stamp.title='Playback estimate from original caption range '+bucketStamp(b);line.appendChild(stamp);box.appendChild(line);
-                var span=document.createElement('span');span.className='karaoke-word'+(b.unresolved?' unresolved':'');span.dataset.wordIndex=i;span.textContent=col?englishWordsForBucket(b):b.words[0];span.title=b.unresolved?(schedule[i]?'Approximate spotlight within shared caption range; not acoustically verified':'No usable individual interval — click to seek to the caption range'):b.estimated?'Estimated word timing — not acoustically verified':'Source word timing';span.onclick=function(){p.seekTo(schedule[i]?schedule[i].b.sec:b.sec,true);};line.appendChild(span);return span;});
-              return {box:box,nodes:nodes,rows:nodes.map(n=>n.parentElement)};
-            });
-            var playable=schedule.filter(Boolean).sort((x,y)=>x.b.sec-y.b.sec);
-            var blocked=buckets.map((b,i)=>({b,i})).filter(x=>x.b.unresolved&&!schedule[x.i]);
-            var now=$('timing-now');now.hidden=false;
-            karaoke={words:words,columns:columns,index:-1,lastScroll:-1,lastTime:null,dirty:true,view:null,cue:-1};$('karaoke-btn').textContent='Exit sing along';
-            // Match corresponding row heights (not scroll percentages), including wrapped scripts.
-            // The same lexical index always occupies the same vertical position in both columns.
-            function sizeRows(){var side=txViewEl.dataset.view==='side',visible=columns.filter(c=>c.box.clientWidth>0);visible.forEach(c=>c.rows.forEach(r=>r.style.minHeight=''));if(side&&visible.length===2){var heights=visible[0].rows.map((r,i)=>Math.max(32,r.offsetHeight,visible[1].rows[i].offsetHeight));visible.forEach(c=>c.rows.forEach((r,i)=>r.style.minHeight=heights[i]+'px'));}}
-            if(typeof ResizeObserver!=='undefined'){karaoke.observer=new ResizeObserver(()=>{if(karaoke&&epoch===karaokeEpoch)karaoke.dirty=true;});columns.forEach(c=>karaoke.observer.observe(c.box));}
-            function tick(){if(!karaoke||epoch!==karaokeEpoch)return;var t;try{t=Number(p.getCurrentTime());}catch(e){t=NaN;}if(!Number.isFinite(t)){karaokeFrame=requestAnimationFrame(tick);return;}
-              var lo=0,hi=playable.length;while(lo<hi){var m=(lo+hi)>>1;if(playable[m].b.sec<=t)lo=m+1;else hi=m;}
-              var hit=playable[lo-1],active=hit&&t<hit.b.end?hit.i:-1;
-              // Follow the range if there was not enough room for a usable estimate.
-              var cue=active<0?blocked.find(x=>x.b.sec<=t&&t<x.b.end):null,cueIndex=cue?cue.i:-1;
-              var upcoming=playable[lo],scroll=active>=0?active:cueIndex>=0?cueIndex:(upcoming&&upcoming.b.sec-t<=1.2?upcoming.i:-1);
-              var old=karaoke.index,seek=karaoke.lastTime==null||Math.abs(t-karaoke.lastTime)>.6,changedView=karaoke.view!==txViewEl.dataset.view,resize=karaoke.dirty||changedView;karaoke.lastTime=t;
-              if(resize){karaoke.dirty=false;karaoke.view=txViewEl.dataset.view;sizeRows();}
-              if(active!==old||scroll!==karaoke.lastScroll||seek||resize||cueIndex!==karaoke.cue){columns.forEach(function(c){
-                if(old>=0){c.nodes[old].classList.remove('active');c.nodes[old].classList.toggle('sung',!!schedule[old]&&schedule[old].b.end<=t);}
-                if(karaoke.cue>=0)c.rows[karaoke.cue].classList.remove('cue-current');
-                if(seek||resize)c.nodes.forEach((n,i)=>n.classList.toggle('sung',!!schedule[i]&&schedule[i].b.end<=t&&i!==active));
-                if(active>=0){c.nodes[active].classList.remove('sung');c.nodes[active].classList.add('active');}
-                if(cueIndex>=0)c.rows[cueIndex].classList.add('cue-current');
-              });karaoke.index=active;karaoke.lastScroll=scroll;karaoke.cue=cueIndex;
-                now.textContent=active>=0?(hit.b.fallback?'Approximate spotlight · ~'+fmtWordTime(hit.b.sec): (hit.b.estimated?'Estimated timing · ':'Word timing · ')+bucketStamp(hit.b)):cue?'Caption range only · '+bucketStamp(cue.b)+' · too short or conflicting for a usable estimate':'Between timed words';
-              }
-              if(active>=0){var fraction=Math.max(0,Math.min(1,(t-hit.b.sec)/Math.max(.001,hit.b.end-hit.b.sec)));columns.forEach(c=>c.nodes[active].style.setProperty('--word-fill',(100*fraction).toFixed(2)+'%'));}
-              // Drive both columns from the same row and clock. One bounded scroll update per frame;
-              // avoid competing smooth-scroll animations, especially on short words and seeks.
-              if(scroll>=0){var visible=columns.filter(c=>c.box.clientHeight>0);if(visible.length){var first=visible[0],row=first.rows[scroll],relative=row.getBoundingClientRect().top-first.box.getBoundingClientRect().top;var target=Math.max(0,Math.min(first.box.scrollHeight-first.box.clientHeight,first.box.scrollTop+relative-first.box.clientHeight*.38));var y=seek||resize?target:first.box.scrollTop+(target-first.box.scrollTop)*.24;visible.forEach(c=>{c.box.scrollTop=Math.max(0,Math.min(c.box.scrollHeight-c.box.clientHeight,y));});}}
-              karaokeFrame=requestAnimationFrame(tick);
-            }tick();
-          }).catch(function(){stopKaraoke();setStatus(status2El,'warn','Playback could not start. Use a playable matching audio file or an embeddable video.');}).finally(function(){$('karaoke-btn').disabled=false;});
+          if(karaoke&&preservePlayback!==true){stopKaraoke();return;}
+          if(!getLineCues().length||(!state.videoId&&!lastAudioFile)){setStatus(status2El,'warn','Load a timed transcript and matching recording first.');return;}
+          var epoch=++karaokeEpoch;$('karaoke-btn').disabled=true;
+          (lastAudioFile&&lastAudioVideo===state.videoId?playLocalAudio(preservePlayback===true):playVideo()).then(function(p){
+            if(epoch!==karaokeEpoch)return;karaoke={linePlayer:p};$('karaoke-btn').textContent='Exit sing along';$('line-follow').checked=true;refreshLineEditor();
+          }).catch(function(e){setStatus(status2El,'warn','Playback could not start. '+geminiHTML(e.message));}).finally(function(){$('karaoke-btn').disabled=false;});
         }
         $('karaoke-btn').addEventListener('click',startKaraoke);
-        function updateTimingQuality(){var w=currentTimeline(),el=$('timing-quality');if(!el)return;var n=w.filter(t=>t.precision==='estimated').length,b=w.filter(t=>t.timingBlocked).length,unverified=w.some(t=>t.precision!=='word'&&t.precision!=='acoustic');el.textContent=!w.length?(transcriptEl.value.trim()?'Untimed text — audio alignment needed':''):(b?b+' shared-range words; spotlight estimates where possible. ':'')+(n?n+' estimated (~).':unverified?'Caption timings — not audio verified':'Audio word timings (verify by listening)');$('improve-timing-btn').hidden=!w.length||!unverified;}
+        function updateTimingQuality(){var w=currentTimeline(),el=$('timing-quality');if(!el)return;var n=w.filter(t=>t.precision==='estimated').length,b=w.filter(t=>t.timingBlocked).length,unverified=w.some(t=>t.precision!=='word'&&t.precision!=='acoustic');el.textContent=!w.length?(transcriptEl.value.trim()?'Untimed text — audio alignment needed':''):(unverified?'Line timings estimated — verify against audio.':'Line timings — verify by listening.');$('improve-timing-btn').hidden=!w.length||!unverified;}
         $('improve-timing-btn').onclick=function(){if(lastAudioFile&&lastAudioVideo===state.videoId||localCaps||WORKER_URL&&ai.connected&&ai.audioModel){$('polish-btn').click();}else if(ai.connected&&ai.audioModel||dgKey){$('accuracy-level').value='maximum';$('accuracy-level').dispatchEvent(new Event('change'));$('audio-input').click();}else{setStatus(status2El,'warn','Connect an audio provider in Step 2, or use the computer package, then choose the matching recording.');}};
 
         function playLocalAudio(preservePlayback){var box=$('thumb-wrap');$('video-box').classList.add('show');$('preview-empty').style.display='none';var a=$('local-audio-player');if(!a){destroyPlayer();box.innerHTML='';box.classList.add('playing');a=document.createElement(lastAudioFile&&String(lastAudioFile.type).startsWith('video/')?'video':'audio');a.id='local-audio-player';a.controls=true;a.playsInline=true;a.style.cssText='width:100%;max-width:100%;max-height:100%;object-fit:contain';a.src=lastAudioURL;box.appendChild(a);a.addEventListener('timeupdate',function(){guardProgressivePlayback(a);});a.addEventListener('seeking',function(){guardProgressivePlayback(a);});a.addEventListener('play',function(){guardProgressivePlayback(a);});}var adapter={getCurrentTime:()=>a.currentTime,seekTo:t=>{a.currentTime=t;}};return preservePlayback?Promise.resolve(adapter):a.play().then(()=>adapter);}
@@ -4954,7 +4935,7 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
           });
         }
         function buildTimedFile(useEnglishLetters){
-          return fileHeader()+timedLines(useEnglishLetters).join("\n")+"\n";
+          return fileHeader()+(getLineCues().length?getLineCues().map(c=>"["+fmtWordTime(c.start/1000)+"–"+fmtWordTime(c.end/1000)+"] "+(useEnglishLetters?c.english:c.original)):timedLines(useEnglishLetters)).join("\n")+"\n";
         }
         function download(name, text, mime){
           var blob=new Blob([text], {type:(mime||"text/plain")+";charset=utf-8"});
@@ -4964,6 +4945,7 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
           setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
         }
         function needText(){
+          if(lineDrafts.size){setStatus(status2El,"warn","Save or cancel the edited lyric lines before exporting.");return false;}
           if(romanDirty){setStatus(status2El,"warn","Apply word edits before saving.");return false;}
           if(!transcriptEl.value.trim()){
             setStatus(status2El,"err","There are no words here yet. Get the words from a video first, or paste them in the box.");
@@ -4981,7 +4963,7 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
            Shared caption intervals cannot establish exact word boundaries. Split long
            shared phrases proportionally within their original interval, never across gaps. */
         function srtTime(sec){var ms=Math.max(0,Math.round(sec*1000));return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(function(n){return String(n).padStart(2,'0');}).join(':')+','+String(ms%1000).padStart(3,'0');}
-        function buildSrtCues(){
+        function deriveLineCues(){
           var cues=[];
           secondBuckets().forEach(function(b){
             if(!Number.isFinite(b.sec)||!Number.isFinite(b.end)||b.end<=b.sec)return;
@@ -5017,24 +4999,64 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
           });
           return result;
         }
+        // Canonical line editor: playback and both exports share identical cue boundaries.
+        var lineCues=[],lineKey=null,lineTextKey=null,lineEnglishKey=null,lineVideoKey=null,lineDrafts=new Set(),lineActive=-1,lineGeneration=0,lineSaved=false;
+        function getLineCues(){
+          if(lineKey!==state.entries||lineTextKey!==transcriptEl.value||lineEnglishKey!==$('transcript-en').value||lineVideoKey!==state.videoId){
+            if(lineSaved||lineDrafts.size){lineStatus('Transcript regenerated. Previous line edits were replaced; export corrections before retranscribing.');lineSaved=false;}lineCues=deriveLineCues();lineKey=state.entries;lineTextKey=transcriptEl.value;lineEnglishKey=$('transcript-en').value;lineVideoKey=state.videoId;lineGeneration++;lineDrafts.clear();
+          }return lineCues;
+        }
+        function buildSrtCues(){return getLineCues();}
+        function lineClock(){var a=$('local-audio-player');try{return a?Number(a.currentTime):player&&player.getCurrentTime?Number(player.getCurrentTime()):NaN;}catch(e){return NaN;}}
+        function lineSeek(t){var a=$('local-audio-player');if(a){a.currentTime=t;return;}if(player&&player.seekTo){player.seekTo(t,true);return;}(lastAudioFile&&lastAudioVideo===state.videoId?playLocalAudio(false):playVideo()).then(p=>p.seekTo(t,true)).catch(e=>{$('line-status').textContent='Could not seek: '+e.message;});}
+        function lineParse(v){v=String(v).trim();if(/^\d+(?:\.\d+)?$/.test(v))return Math.round(Number(v)*1000);if(/^\d{1,3}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?$/.test(v)){var t=parseTimeToken(v);return Number.isFinite(t)?Math.round(t*1000):NaN;}return NaN;}
+        function lineStatus(t){$('line-status').textContent=t;}
+        function refreshLineEditor(force){var cues=getLineCues(),root=$('line-editor'),box=$('line-rows');root.hidden=!cues.length;$('tx-view').style.display=cues.length?'none':'';root.dataset.view=txViewEl.dataset.view; if(!force&&box.dataset.generation===String(lineGeneration))return;
+          var top=box.scrollTop;box.replaceChildren();box.dataset.generation=String(lineGeneration);lineActive=-1;
+          cues.forEach((cue,i)=>{
+            var row=document.createElement('div');row.className='lyric-row';row.dataset.index=i;
+            var times=document.createElement('div');times.className='line-times';
+            function button(label,fn){var b=document.createElement('button');b.type='button';b.className='btn btn-ghost';b.textContent=label;b.onclick=fn;times.append(b);return b;}
+            button('▶ '+(i+1),()=>lineSeek(cue.start/1000));
+            function timeField(label,value){var l=document.createElement('label');l.textContent=label+' ';var x=document.createElement('input');x.value=fmtWordTime(value/1000);x.setAttribute('aria-label',label+' line '+(i+1));x.inputMode='decimal';l.append(x);times.append(l);return x;}
+            var a=timeField('Start',cue.start),b=timeField('End',cue.end);
+            var save=button('Save',apply),cancel=button('Cancel',()=>{a.value=fmtWordTime(cue.start/1000);b.value=fmtWordTime(cue.end/1000);orig.value=cue.original;en.value=cue.english;dirty();});save.hidden=cancel.hidden=true;
+            var texts=document.createElement('div');texts.className='line-texts';
+            function lyricField(cls,label,value){var l=document.createElement('label');l.className=cls;l.textContent=label;var x=document.createElement('textarea');x.rows=2;x.spellcheck=false;x.value=value;x.setAttribute('aria-label',label+' line '+(i+1));l.append(x);texts.append(l);return x;}
+            var orig=lyricField('line-orig','Original',cue.original),en=lyricField('line-en','English letters',cue.english);
+            function dirty(){var changed=a.value!==fmtWordTime(cue.start/1000)||b.value!==fmtWordTime(cue.end/1000)||orig.value!==cue.original||en.value!==cue.english;save.hidden=cancel.hidden=!changed;if(changed)lineDrafts.add(i);else lineDrafts.delete(i);}
+            [a,b,orig,en].forEach(x=>x.addEventListener('input',dirty));
+            row.addEventListener('click',e=>{if(!e.target.closest('input,textarea,button,label'))lineSeek(cue.start/1000);});
+            async function apply(){var start=lineParse(a.value),end=lineParse(b.value),o=orig.value.trim().replace(/\s+/g,' '),r=en.value.trim().replace(/\s+/g,' '),generation=lineGeneration;
+              if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||i>0&&start<cues[i-1].end||i+1<cues.length&&end>cues[i+1].start||state.lengthSec&&end>state.lengthSec*1000+50){lineStatus('Line '+(i+1)+': enter a valid start/end without overlapping another line.');return;}
+              if(!o||!r||/\d|[०-९]/u.test(o+r)){lineStatus('Enter both lyric texts; spell out numbers.');return;}
+              save.disabled=cancel.disabled=true;[a,b,orig,en].forEach(x=>x.disabled=true);
+              try{if(r!==cue.english&&o===cue.original){if(/[\u0900-\u097f]/u.test(o)){
+                var oldR=cue.english.split(/\s+/),oldO=cue.original.split(/\s+/),newR=r.split(/\s+/),converted=null;
+                if(oldR.length===oldO.length&&newR.length===oldR.length){converted=newR.map((w,j)=>w===oldR[j]?oldO[j]:exactRomanCandidate(w,oldO[j]));if(converted.every(Boolean))o=converted.join(' ');else converted=null;}
+                if(!converted){if(!ai.connected||!ai.chatModel)throw Error('Connect a text provider for Hindi conversion, or edit both languages manually.');var result=String(await aiChat('Transliterate exactly this Roman Hindi lyric line into Devanagari, not translation. Preserve all words and pronunciation. Return only the Devanagari line: '+JSON.stringify(r))).trim();if(!/^[\u0900-\u097f\s.,!?।’'-]+$/u.test(result))throw Error('Hindi conversion could not be verified; edit original manually.');o=result;}
+              }else if(/^[\p{Script=Latin}\p{M}\s.,!?'-]+$/u.test(o))o=r;else throw Error('Edit both scripts manually for this language.');}else if(o!==cue.original&&r===cue.english)r=romanize(o);
+              if(getLineCues()!==cues||generation!==lineGeneration)throw Error('Transcript changed; retry the edit.');if(i>0&&start<cues[i-1].end||i+1<cues.length&&end>cues[i+1].start)throw Error('A neighboring line changed. Review the timing again.');Object.assign(cue,{start,end,original:o,english:r});lineSaved=true;a.value=fmtWordTime(start/1000);b.value=fmtWordTime(end/1000);orig.value=o;en.value=r;dirty();lineStatus('Line '+(i+1)+' saved for playback and downloads.');
+              }catch(e){lineStatus(e.message);}finally{save.disabled=cancel.disabled=false;[a,b,orig,en].forEach(x=>x.disabled=false);}}
+            row.append(times,texts);box.append(row);
+          });box.scrollTop=top;
+        }
+        // One scroll surface for both languages: manual browsing never fights playback.
+        $('line-rows').addEventListener('wheel',()=>{$('line-follow').checked=false;},{passive:true});
+        $('line-rows').addEventListener('touchstart',()=>{$('line-follow').checked=false;},{passive:true});
+        $('line-rows').addEventListener('pointerdown',()=>{$('line-follow').checked=false;});
+        $('line-rows').addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))$('line-follow').checked=false;});
+        $('line-follow').addEventListener('change',()=>{lineActive=-1;});
+        setInterval(()=>{if(!$('screen-3').classList.contains('active'))return;refreshLineEditor();var t=lineClock(),a=$('local-audio-player'),duration=state.lengthSec;try{if(a&&Number.isFinite(a.duration))duration=a.duration;else if(player&&player.getDuration&&player.getDuration()>0)duration=player.getDuration();}catch(e){}$('line-video-clock').textContent=(Number.isFinite(t)?fmtWordTime(t):'00:00.000')+' / '+(Number.isFinite(duration)&&duration>0?fmtWordTime(duration):'—');if(!Number.isFinite(t))t=-1;var cues=getLineCues(),idx=cues.findIndex(c=>t*1000>=c.start&&t*1000<c.end);if(idx!==lineActive){var box=$('line-rows');box.querySelectorAll('.lyric-row.active').forEach(x=>x.classList.remove('active'));var row=box.children[idx];if(row){row.classList.add('active');if($('line-follow').checked&&!box.contains(document.activeElement))box.scrollTop=Math.max(0,box.scrollTop+row.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*.25);}lineActive=idx;}},100);
         function buildSrtFile(useEnglishLetters){
           return buildSrtCues().map(function(c,i){return (i+1)+'\r\n'+srtTime(c.start/1000)+' --> '+srtTime(c.end/1000)+'\r\n'+(useEnglishLetters?c.english:c.original);}).join('\r\n\r\n')+'\r\n';
         }
         // Hamroo interchange: enhanced LRC with explicit word-end tags and cue quality.
         // Empty intervals between end and next start encode silence, not a held word.
         function buildWordLrc(useEnglishLetters){
-          var buckets=wordDisplayBuckets().filter(b=>Number.isFinite(b.sec));
-          var schedule=spotlightSchedule(buckets),groups=[],group=[];
-          if(schedule.some(x=>!x))throw Error('Some caption words have no usable individual interval. Improve with matching audio first.');
-          var safe=t=>String(t).replace(/[<>\[\]\r\n]/g,' ').replace(/\s+/g,' ').trim();
-          function tag(t){var n=Math.max(0,Math.round(t*1000));return String(Math.floor(n/60000)).padStart(2,'0')+':'+String(Math.floor(n/1000)%60).padStart(2,'0')+'.'+String(n%1000).padStart(3,'0');}
-          schedule.forEach(function(x,i){var b=x.b,original=buckets[i],prev=group.at(-1),next=schedule[i+1]?.b.sec;var end=Number.isFinite(next)?Math.min(b.end,next):b.end;if(end<=b.sec)throw Error('Conflicting word times. Improve with matching audio first.');
-            if(prev&&(group.length>=5||b.sec-prev.end>.8||end-group[0].start>6)){groups.push(group);group=[];}
-            group.push({start:b.sec,end:end,text:safe(useEnglishLetters?englishWordsForBucket(original):original.words.join(' ')),estimated:b.estimated||b.fallback||original.unresolved||end!==b.end});
-          });if(group.length)groups.push(group);
-          return groups.map(g=>'['+tag(g[0].start)+'][cue-end:'+g.at(-1).end.toFixed(3)+(g.some(w=>w.estimated)?';estimated':'')+']'+g.map(w=>'<'+tag(w.start)+'>'+w.text+'<'+tag(w.end)+'>').join(' ')).join('\n')+'\n';
+          return getLineCues().map(c=>'['+String(Math.floor(c.start/60000)).padStart(2,'0')+':'+String(Math.floor(c.start/1000)%60).padStart(2,'0')+'.'+String(c.start%1000).padStart(3,'0')+'][cue-end:'+(c.end/1000).toFixed(3)+';estimated]'+(useEnglishLetters?c.english:c.original).replace(/[<>\[\]\r\n]/g,' ')).join('\n')+'\n';
         }
-        $("dl-lrc").addEventListener('click',function(){if(!needText())return;try{if(!currentTimeline().length)throw Error('Timed transcript required.');var a=buildWordLrc(false),b=buildWordLrc(true);download(safeName()+' - Original.lrc',a);setTimeout(()=>download(safeName()+' - English letters.lrc',b),450);setStatus(status2El,'ok','Saved word-duration LRC files. Estimated timings remain estimates; use matching audio for improved alignment.');}catch(e){setStatus(status2El,'warn',e.message);}});
+        $("dl-lrc").addEventListener('click',function(){if(!needText())return;try{if(!currentTimeline().length)throw Error('Timed transcript required.');var a=buildWordLrc(false),b=buildWordLrc(true);download(safeName()+' - Original.lrc',a);setTimeout(()=>download(safeName()+' - English letters.lrc',b),450);setStatus(status2El,'ok','Saved line-timed LRC files. Use SRT for explicit line start/end timing.');}catch(e){setStatus(status2El,'warn',e.message);}});
         $("dl-srt").addEventListener("click", function(){
           if(!needText()) return;
           if(!currentTimeline().length){setStatus(status2El,"warn","Subtitle export requires timed words. Transcribe audio or import a timed subtitle file first.");return;}
@@ -5048,8 +5070,8 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
              In side-by-side both versions are copied, the original
              first and the English letters after it; a single tab copies
              just that version. */
-          var origText=transcriptEl.value.replace(/\s+$/,"");
-          var enText=txEnEl? txEnEl.value.replace(/\s+$/,"") : "";
+          var origText=getLineCues().length?getLineCues().map(c=>"["+fmtWordTime(c.start/1000)+"–"+fmtWordTime(c.end/1000)+"] "+c.original).join("\n"):transcriptEl.value.replace(/\s+$/,"");
+          var enText=getLineCues().length?getLineCues().map(c=>"["+fmtWordTime(c.start/1000)+"–"+fmtWordTime(c.end/1000)+"] "+c.english).join("\n"):(txEnEl?txEnEl.value.replace(/\s+$/,""):"");
           var text, msg;
           if(txView==="english" && enText){
             text=enText+"\n";
@@ -5084,7 +5106,7 @@ async function classicDG(blob,key,lang){const q=new URLSearchParams({model:'nova
         function standaloneHtml(){
           var clone=document.documentElement.cloneNode(true);
           var q=function(sel){ return clone.querySelector(sel); };
-          var bg=q("#bg-stage"); if(bg){ bg.innerHTML=""; }
+          var lr=q("#line-rows");if(lr){lr.innerHTML="";lr.removeAttribute("data-generation");}var le=q("#line-editor");if(le)le.hidden=true;var lv=q("#tx-view");if(lv)lv.style.display="";var bg=q("#bg-stage"); if(bg){ bg.innerHTML=""; }
           var fb2=q("#file-banner"); if(fb2){ fb2.classList.remove("show"); }
           var st=q("#status"); if(st){ st.innerHTML=""; st.className="status"; }
           var ob=q("#offline-box"); if(ob){ ob.classList.remove("show"); }
